@@ -8,6 +8,8 @@ WORKDIR /src/web
 COPY package.json package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 COPY . .
+ARG VITE_API_BASE=/api
+ENV VITE_API_BASE=$VITE_API_BASE
 RUN npm run build:web
 
 FROM caddy:2-alpine
