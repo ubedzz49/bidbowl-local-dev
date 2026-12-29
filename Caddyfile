@@ -1,0 +1,38 @@
+# one origin for the browser: /api goes to the gateway (WebSockets included), the rest to the web app
+{
+	admin off
+	# error logs quote the request URL; the socket ticket must not end up there
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace ticket REDACTED
+				}
+			}
+		}
+	}
+}
+
+:80 {
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors {$FRAME_ANCESTORS:'self'}"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+
+	handle_path /api/* {
+		# metrics are for the private network only; the gateway itself refuses /internal
+		@private path /metrics /metrics/*
+		respond @private 404
+		reverse_proxy gateway:8080
+	}
+
+	handle {
+		reverse_proxy web:8080
+	}
+}
