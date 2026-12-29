@@ -26,8 +26,8 @@
 	}
 
 	handle_path /api/* {
-		# metrics are for the private network only; the gateway itself refuses /internal
-		@private path /metrics /metrics/*
+		# metrics and readiness are for the private network only; the gateway itself refuses /internal
+		@private path /metrics /metrics/* /readyz
 		respond @private 404
 		reverse_proxy gateway:8080
 	}
